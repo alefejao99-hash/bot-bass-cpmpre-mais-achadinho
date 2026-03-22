@@ -1,0 +1,50 @@
+const { default: makeWASocket, useMultiFileAuthState } = require("@whiskeysockets/baileys");
+
+async function startBot() {
+    const { state, saveCreds } = await useMultiFileAuthState("auth");
+
+    const sock = makeWASocket({
+        auth: state,
+        printQRInTerminal: true
+    });
+
+    sock.ev.on("creds.update", saveCreds);
+
+    sock.ev.on("messages.upsert", async (msg) => {
+        const m = msg.messages[0];
+        if (!m.message) return;
+
+        const text = m.message.conversation || "";
+        const group = m.key.remoteJid;
+
+        // 🔹 BOAS-VINDAS
+        if (text.toLowerCase() === "oi") {
+            await sock.sendMessage(group, {
+                text: "👋 Olá! Bem-vindo ao grupo de aluguel 🏠"
+            });
+        }
+
+        // 🔹 REGRAS
+        if (text.toLowerCase().includes("regras")) {
+            await sock.sendMessage(group, {
+                text: "📋 REGRAS:\n\n✔️ Enviar foto\n✔️ Bairro\n✔️ Valor\n❌ Sem spam"
+            });
+        }
+
+        // 🔹 ANÚNCIO DE CASA
+        if (text.toLowerCase().includes("aluguel")) {
+            await sock.sendMessage(group, {
+                text: "🏠 Para anunciar sua casa envie:\n📸 Foto\n📍 Bairro\n💰 Valor\n📞 Contato"
+            });
+        }
+
+        // 🔹 RESPOSTA AUTOMÁTICA
+        if (text.toLowerCase().includes("tem casa")) {
+            await sock.sendMessage(group, {
+                text: "🔎 Aguarde! Os anúncios são enviados diariamente aqui no grupo."
+            });
+        }
+    });
+}
+
+startBot();
